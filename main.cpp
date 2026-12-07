@@ -37,6 +37,8 @@ void addAssets(TextureHandler &textureHandler) {
     textureHandler.addTexture(std::make_unique<TextureAsset>("redSelector", 1, "assets/component/redSelector/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("mainMenuLogo", 1, "assets/logo/mainmenu/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("mapTileset", 1, "assets/map/"));
-    textureHandler.addTexture(std::make_unique<TextureAsset>("idle", 9, "assets/character/idle/"));
-    textureHandler.addTexture(std::make_unique<TextureAsset>("running", 8, "assets/character/running/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("idle", 1, "assets/character/idle/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("running", 1, "assets/character/running/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("attacking", 1, "assets/character/attack/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("goblinRunning", 1, "assets/goblin/running/"));
 }

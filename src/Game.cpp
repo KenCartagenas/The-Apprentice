@@ -37,14 +37,11 @@ void Game::update(int frameNumber) {
     if (!startGame)
         showMainMenu(frameNumber);
     else {
-        //lobbyRenderer.drawComponents(frameNumber);
-        Vector2 end = map.getBlockPathEnd(); // In tile coordinates
-        Vector2 pos = player.getPosition();  // In tile coordinates
+        Vector2 end = map.getBlockPathEnd();
+        Vector2 pos = player.getPosition();
 
-        // Player is 64x64 px = 2x2 tiles
         Rectangle playerRec = { pos.x, pos.y, 2.0f, 2.0f };
 
-        // Exit is 3x1 tiles on top/bottom edges, or 1x3 tiles on left/right edges
         bool isHorizontalEdge = (end.y == 0 || end.y == std::ceil(GetScreenHeight() / 32.0f) - 1);
         Rectangle exitRec = {
             end.x,
@@ -57,8 +54,16 @@ void Game::update(int frameNumber) {
         if (playerAtEnd) {
             map.setBlockPathStart(map.getBlockPathEnd());
             player.setPosition(map.getBlockPathStart());
+            player.takeDamage(10.0f);
+            goblins.changeCount(goblins.getCount() + 5);
+            goblins.clearGoblins();
         }
+        if (IsKeyPressed(KEY_SPACE)) {
+            goblins.takeDamage(player.attack(frameNumber));
+        }
+        goblins.updatePlayerPosition(player.getPosition());
         gameMapRenderer.drawComponents(frameNumber);
+        goblins.update(frameNumber);
         player.update(frameNumber);
     }
 }

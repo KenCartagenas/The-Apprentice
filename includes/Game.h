@@ -3,6 +3,7 @@
 #include "utilities/TextureHandler.h"
 #include "map/Map.h"
 #include "player/Player.h"
+#include "entity/Goblin.h"
 
 class Game {
 private:
@@ -16,6 +17,8 @@ private:
     Map map;
     Map lobbyMap;
     Player player;
+    Goblin goblins;
+    
     
 public:
     Game(TextureHandler* handler) : 
@@ -27,8 +30,13 @@ public:
         {32, 32}, 
         {
             {"idle", textureHandlerPtr->getTexture("idle")},
-            {"running", textureHandlerPtr->getTexture("running")}
+            {"running", textureHandlerPtr->getTexture("running")},
+            {"attacking", textureHandlerPtr->getTexture("attacking")}
         }
+    ),
+    goblins(3, {64, 64}, {
+        {"running", textureHandlerPtr->getTexture("goblinRunning")}
+    }
     ) {}
     bool shouldClose = false;
     void showMainMenu(int frameNumber);

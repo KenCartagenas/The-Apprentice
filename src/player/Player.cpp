@@ -3,27 +3,44 @@
 #include <iostream>
 
 void Player::drawPlayer(int frameNumber) {
+    int fps = (isAttacking) ? 5 : 15;
     std::vector<Texture2D>* frames = textures[state];
     if(frames == nullptr) {
         return;
     }
+    int currentFrame = ((frameNumber-initialFrameNumber)/fps)%8;
+    float offset = 16 + (currentFrame * 64.0f) + (currentFrame * 32.0f);
+    if (isAttacking) {
+        Vector2 attackPosition = (lookingRight) ? Vector2({position.x+3, position.y+1}) : Vector2({position.x-3, position.y+1});
+        DrawRectangle(
+            attackPosition.x * 32,
+            attackPosition.y * 32,
+            2 * 32,
+            1 * 32,
+            RED
+        );
+    }
+    
     Rectangle source = {
-        0, 0,
-        lookingRight ? 16.0f : -16.0f, 16.0f
+        offset, 0,
+        lookingRight ? 64.0f : -64.0f, 64.0f
     };
     Rectangle dest = {
-        position.x*32.0f, position.y*32.0f,
-        64, 64
+        (position.x-3)*32.0f, (position.y-3)*32.0f,
+        256, 256
     };
-    int fps = (state == "idle") ? (frameNumber/10)%frames->size() : (frameNumber/15)%frames->size();
-    DrawTexturePro(frames->at(fps), source, dest, Vector2({0,0}), 0.0f, WHITE);
+    DrawRectangle(position.x*32,(position.y*32)-15,64,5,BLACK);
+    DrawRectangle(position.x*32,(position.y*32)-15,static_cast<int>(health*64/100),5,RED);
+    DrawTexturePro(frames->at(0), source, dest, Vector2({0,0}), 0.0f, WHITE);
 }
 
 void Player::update(int frameNumber) {
-    if(IsKeyPressed(KEY_SPACE)) {
+    if(IsKeyPressed(KEY_SPACE) || !attackingDone) {
+        state = "attacking";
         isAttacking = true;
+        if(attackingDone) initialFrameNumber = frameNumber;
+        attackingDone = false;
     }
-    
     if (!isAttacking) {
         if (IsKeyDown(KEY_W)) {
             position.y -= speed * GetFrameTime();
@@ -43,9 +60,14 @@ void Player::update(int frameNumber) {
             lookingRight = true;
             state = "running";
         }
+    } else {
+        if(((frameNumber-initialFrameNumber)/5)%8 == 7) {
+            isAttacking = false;
+            attackingDone = true;
+        }
     }
     drawPlayer(frameNumber);
-    state = "idle";
+    if (!isAttacking) state = "idle";
 }
 
 void Player::setPosition(Vector2 pos)
@@ -55,4 +77,27 @@ void Player::setPosition(Vector2 pos)
 
 Vector2 Player::getPosition() {
     return position;
+}
+
+void Player::takeDamage(float damage) {
+    health -= damage;
+    if (health < 0) health = 0;
+}
+
+void Player::heal(float healAmount) {
+    health += healAmount;
+}
+
+AttackData Player::attack(int frameNumber) {
+    if (!isAttacking) {
+        isAttacking = true;
+        attackingDone = false;
+        state = "attacking";
+        initialFrameNumber = frameNumber;
+    }
+    AttackData attackData;
+    attackData.damage = damage;
+    attackData.position = (lookingRight) ? Vector2({position.x+3, position.y+1}) : Vector2({position.x-3, position.y+1});
+    attackData.dimension = Vector2({2, 1});
+    return attackData;
 }
