@@ -18,6 +18,7 @@ private:
     Map lobbyMap;
     Player player;
     Goblin goblins;
+    int level = 1;
     
     
 public:
@@ -35,7 +36,10 @@ public:
         }
     ),
     goblins(3, {64, 64}, {
-        {"running", textureHandlerPtr->getTexture("goblinRunning")}
+        {"running", textureHandlerPtr->getTexture("goblinRunning")},
+        {"hurt", textureHandlerPtr->getTexture("goblinHurt")},
+        {"dead", textureHandlerPtr->getTexture("goblinDead")},
+        {"attacking", textureHandlerPtr->getTexture("goblinAttacking")}
     }
     ) {}
     bool shouldClose = false;

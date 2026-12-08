@@ -10,6 +10,7 @@ private:
     Vector2 position;
     Vector2 dimension;
     float health = 100;
+    float stamina = 100;
     std::string state;
     bool lookingRight = true;
     bool isAttacking = false;
@@ -19,6 +20,7 @@ private:
     std::unordered_map<std::string, std::vector<Texture2D>*> textures;
     void drawPlayer(int frameNumber);
     int initialFrameNumber = 0;
+    int lastSpeedChange = 0;
 
 public:
     Player() = default;
@@ -26,7 +28,8 @@ public:
     void update(int frameNumber);
     void setPosition(Vector2 pos);
     Vector2 getPosition();
-    void takeDamage(float damage);
+    void takeDamage(AttackData attackData);
     void heal(float healAmount);
+    void refreshStamina();
     AttackData attack(int frameNumber);
 };

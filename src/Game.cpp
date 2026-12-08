@@ -51,16 +51,18 @@ void Game::update(int frameNumber) {
         };
 
         bool playerAtEnd = CheckCollisionRecs(playerRec, exitRec);
-        if (playerAtEnd) {
+        if (playerAtEnd && goblins.getCount() == 0) {
+            level++;
             map.setBlockPathStart(map.getBlockPathEnd());
             player.setPosition(map.getBlockPathStart());
-            player.takeDamage(10.0f);
-            goblins.changeCount(goblins.getCount() + 5);
+            player.refreshStamina();
+            goblins.changeCount(2*level);
             goblins.clearGoblins();
         }
         if (IsKeyPressed(KEY_SPACE)) {
             goblins.takeDamage(player.attack(frameNumber));
         }
+        player.takeDamage(goblins.attack(player.getPosition()));
         goblins.updatePlayerPosition(player.getPosition());
         gameMapRenderer.drawComponents(frameNumber);
         goblins.update(frameNumber);

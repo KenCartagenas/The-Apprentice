@@ -4,6 +4,9 @@
 #include <memory>
 #include "includes/utilities/TextureHandler.h"
 #include "includes/utilities/TextureAsset.h"
+
+//g++ -std=c++17 -g *.cpp $(find src -name '*.cpp') -o bin/game -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+
 const int screenWidth = 800;
 const int screenHeight = 600;
 const int fps = 60;
@@ -41,4 +44,7 @@ void addAssets(TextureHandler &textureHandler) {
     textureHandler.addTexture(std::make_unique<TextureAsset>("running", 1, "assets/character/running/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("attacking", 1, "assets/character/attack/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("goblinRunning", 1, "assets/goblin/running/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("goblinHurt", 1, "assets/goblin/hurt/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("goblinDead", 1, "assets/goblin/dead/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("goblinAttacking", 1, "assets/goblin/attack/"));
 }

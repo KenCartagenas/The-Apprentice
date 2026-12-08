@@ -17,8 +17,11 @@ private:
     std::vector<std::string> state;
     std::vector<bool> lookingRight;
     std::vector<bool> isAttacking;
-    float speed = 1;
-    float damage = 5;
+    std::vector<float> speeds;
+    std::vector<float> hurtTimers;
+    std::vector<float> deathTimers;
+    std::vector<float> attackTimers;
+    float damage = 2;
     void spawnGoblin();
     void drawGoblins(int frameNumber);
 
@@ -30,52 +33,9 @@ public:
     int getCount() {
         return count;
     }
-    void changeCount(int newCount) {
-        count = newCount;
-    }
-    void clearGoblins() {
-        positions.clear();
-        state.clear();
-        lookingRight.clear();
-        isAttacking.clear();
-        healths.clear();
-        spawnedCount = 0;
-    }
-    void updatePlayerPosition(Vector2 playerPos) {
-        for (int i = 0; i < spawnedCount; i++) {
-            Vector2 goblinPos = positions[i];
-            if (goblinPos.x < playerPos.x-1) {
-                goblinPos.x += speed * GetFrameTime();
-                lookingRight[i] = true;
-            } else if (goblinPos.x > playerPos.x-1) {
-                goblinPos.x -= speed * GetFrameTime();
-                lookingRight[i] = false;
-            }
-            if (goblinPos.y < playerPos.y-1) {
-                goblinPos.y += speed * GetFrameTime();
-            } else if (goblinPos.y > playerPos.y-1) {
-                goblinPos.y -= speed * GetFrameTime();
-            }
-            positions[i] = goblinPos;
-        }
-    }
-    void takeDamage(AttackData attackData) {
-        for (int i = 0; i < spawnedCount; i++) {
-            Vector2 goblinPos = positions[i];
-            Rectangle goblinRec = {goblinPos.x+2, goblinPos.y+1, 1, 1};
-            Rectangle attackRec = {attackData.position.x, attackData.position.y, attackData.dimension.x, attackData.dimension.y};
-            if (CheckCollisionRecs(goblinRec, attackRec)) {
-                healths[i] -= attackData.damage;
-                if (healths[i] <= 0) {
-                    positions.erase(positions.begin() + i);
-                    state.erase(state.begin() + i);
-                    lookingRight.erase(lookingRight.begin() + i);
-                    isAttacking.erase(isAttacking.begin() + i);
-                    healths.erase(healths.begin() + i);
-                    spawnedCount--;
-                    count--;
-                }
-            }
-        }
-    }
+    void changeCount(int newCount);
+    void clearGoblins();
+    void updatePlayerPosition(Vector2 playerPos);
+    void takeDamage(AttackData attackData);
+    AttackData attack(Vector2 playerPos);
 };
