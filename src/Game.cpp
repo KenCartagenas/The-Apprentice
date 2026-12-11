@@ -56,8 +56,9 @@ void Game::update(int frameNumber) {
             map.setBlockPathStart(map.getBlockPathEnd());
             player.setPosition(map.getBlockPathStart());
             player.refreshStamina();
-            goblins.changeCount(2*level);
+            goblins.changeCount(2+std::ceil(level*0.5));
             goblins.clearGoblins();
+            map.addDarkness(20);
         }
         if (IsKeyPressed(KEY_SPACE)) {
             goblins.takeDamage(player.attack(frameNumber));

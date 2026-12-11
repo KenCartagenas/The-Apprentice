@@ -235,6 +235,7 @@ void Map::generateBaseMap() {
 }
 
 void Map::draw(int frameNumber) {
+    Color baseColor = {255-(darkness*0.5),255-darkness,255-darkness,255};
     for (int i = 0; i < baseMap.size(); i++) {
         for (int j = 0; j < baseMap[0].size(); j++) {
             std::string element = baseMap[i][j];
@@ -249,7 +250,7 @@ void Map::draw(int frameNumber) {
                 32,
                 32
             };
-            DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, WHITE);
+            DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, baseColor);
         }
     }
     for (int i = 0; i < topLeftSoils.size(); i++) {
@@ -265,7 +266,7 @@ void Map::draw(int frameNumber) {
             32,
             32
         };
-        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, WHITE);
+        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, baseColor);
     }
     for (int i = 0; i < topRightSoils.size(); i++) {
         std::string element = "topRightSoil";
@@ -280,7 +281,7 @@ void Map::draw(int frameNumber) {
             32,
             32
         };
-        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, WHITE);
+        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, baseColor);
     }
     for (int i = 0; i < bottomLeftSoils.size(); i++) {
         std::string element = "bottomLeftSoil";
@@ -295,7 +296,7 @@ void Map::draw(int frameNumber) {
             32,
             32
         };
-        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, WHITE);
+        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, baseColor);
     }
     for (int i = 0; i < bottomRightSoils.size(); i++) {
         std::string element = "bottomRightSoil";
@@ -310,7 +311,7 @@ void Map::draw(int frameNumber) {
             32,
             32
         };
-        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, WHITE);
+        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, baseColor);
     }
     
     for (int i = 0; i < bushes.size(); i++) {
@@ -326,7 +327,7 @@ void Map::draw(int frameNumber) {
             32,
             32
         };
-        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, WHITE);
+        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, baseColor);
     }
 
     for (int i = 0; i < stones.size(); i++) {
@@ -342,7 +343,7 @@ void Map::draw(int frameNumber) {
             32,
             32
         };
-        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, WHITE);
+        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, baseColor);
     }
     
     for (int i = 0; i < flowers.size(); i++) {
@@ -358,7 +359,7 @@ void Map::draw(int frameNumber) {
             32,
             32
         };
-        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, WHITE);
+        DrawTexturePro(textures->at((frameNumber/25)%textures->size()), source, dest, Vector2({0,0}), 0.0f, baseColor);
     }
 
     for (int i = 0; i < sparkles.size(); i++) {
@@ -410,4 +411,9 @@ void Map::setBlockPathStart(Vector2 pos) {
         blockPathStart.y = pos.y;
     }
     generateMap();
+}
+
+void Map::addDarkness(int additionalDarkness) {
+    darkness += additionalDarkness;
+    if (darkness > 255) darkness = 255;
 }

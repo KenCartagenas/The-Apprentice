@@ -1,0 +1,28 @@
+#pragma once
+#include <iostream>
+#include <vector>
+#include <string>
+#include <utility>
+#include "Layer.h"
+
+class Model {
+private:
+    std::vector<Layer> layers;
+    float learningRate = 0.1;
+    void softmax(std::vector<float>& output);
+    std::vector<std::string> outputs;
+
+public:
+    Model(int features, std::vector<int> modelLayers, std::vector<std::string> outputs) : outputs(outputs) {
+        Layer firstLayer(modelLayers[0], features, "relu");
+        layers.push_back(firstLayer);
+        for (int i = 1; i < modelLayers.size(); i++) {
+            Layer layer(modelLayers[i], modelLayers[i - 1], "relu");
+            layers.push_back(layer);
+        }
+        Layer outputLayer(outputs.size(), modelLayers.back(), "softmax");
+        layers.push_back(outputLayer);
+    }
+    std::vector<std::pair<std::string, float>> forward(std::vector<float> num);
+    void train(std::vector<float> input, std::string expectedOutput);
+};

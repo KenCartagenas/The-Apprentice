@@ -25,6 +25,7 @@ private:
     std::vector<std::pair<int, Vector2>> flowers;
     Vector2 blockPathStart;
     Vector2 blockPathEnd;
+    int darkness = 0;
     void generateMap();
     void generateBaseMap();
 
@@ -42,4 +43,5 @@ public:
     Vector2 getBlockPathEnd();
     Vector2 getBlockPathStart();
     std::string getID();
+    void addDarkness(int additionalDarkness);
 };

@@ -45,7 +45,7 @@ void Player::update(int frameNumber) {
         attackingDone = false;
     }
     if (IsKeyDown(KEY_LEFT_SHIFT) && stamina > 0) {
-        speed = 10;
+        speed = 30;
         if (frameNumber-lastSpeedChange > 3) {
             stamina -= 1;
             lastSpeedChange = frameNumber;
