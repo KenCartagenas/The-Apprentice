@@ -4,6 +4,8 @@
 #include "map/Map.h"
 #include "player/Player.h"
 #include "entity/Goblin.h"
+#include "model/InputRegistry.h"
+#include "model/Model.h"
 
 class Game {
 private:
@@ -19,7 +21,34 @@ private:
     Player player;
     Goblin goblins;
     int level = 1;
-    
+    bool movementDetected = false;
+    int movementFrameCount = 0;
+    std::string cachedAIMove = "";
+    InputRegistry inputRegistry = InputRegistry(
+        {"up", "down", "left", "right",
+        "up_left", "up_right", "down_left", "down_right",
+        "attack", "idle"},
+        {250, 250, 250, 250, 250, 250, 250, 250, 500, 100}
+    );
+    NeuralNetworkModel model = NeuralNetworkModel(
+                                                    17, 
+                                                    {64, 64}, 
+                                                    {"up", "down", "left", "right",
+                                                    "up_left", "up_right", "down_left", "down_right",
+                                                    "attack", "idle"}
+                                                );
+    Vector2 lastAIPos = { -1.0f, -1.0f };
+    std::string lastAIMove = "";
+    int levelThreshold = 10;
+    bool isPlayerAtEnd();
+    bool isLevelOver = false;
+    bool isTraining = false;
+    int currentEpoch = 0;
+    int maxEpochs = 0;
+    float epochLossSum = 0.0f;
+    float displayLoss = 0.0f;
+    size_t samplesProcessedInEpoch = 0;
+    void advanceLevel();
     
 public:
     Game(TextureHandler* handler) : 
@@ -32,7 +61,10 @@ public:
         {
             {"idle", textureHandlerPtr->getTexture("idle")},
             {"running", textureHandlerPtr->getTexture("running")},
-            {"attacking", textureHandlerPtr->getTexture("attacking")}
+            {"attacking", textureHandlerPtr->getTexture("attacking")},
+            {"entity_idle", textureHandlerPtr->getTexture("entityIdle")},
+            {"entity_running", textureHandlerPtr->getTexture("entityRunning")},
+            {"entity_attacking", textureHandlerPtr->getTexture("entityAttacking")},
         }
     ),
     goblins(3, {64, 64}, {
@@ -46,4 +78,6 @@ public:
     void showMainMenu(int frameNumber);
     void update(int frameNumber);
     void init();
+    std::string getInput();
+    void recordInput(std::string output);
 };

@@ -5,15 +5,15 @@
 #include <utility>
 #include "Layer.h"
 
-class Model {
+class NeuralNetworkModel {
 private:
     std::vector<Layer> layers;
-    float learningRate = 0.1;
+    float learningRate = 0.01;
     void softmax(std::vector<float>& output);
     std::vector<std::string> outputs;
 
 public:
-    Model(int features, std::vector<int> modelLayers, std::vector<std::string> outputs) : outputs(outputs) {
+    NeuralNetworkModel(int features, std::vector<int> modelLayers, std::vector<std::string> outputs) : outputs(outputs) {
         Layer firstLayer(modelLayers[0], features, "relu");
         layers.push_back(firstLayer);
         for (int i = 1; i < modelLayers.size(); i++) {
@@ -24,5 +24,5 @@ public:
         layers.push_back(outputLayer);
     }
     std::vector<std::pair<std::string, float>> forward(std::vector<float> num);
-    void train(std::vector<float> input, std::string expectedOutput);
+    float train(std::vector<float> input, std::string expectedOutput);
 };

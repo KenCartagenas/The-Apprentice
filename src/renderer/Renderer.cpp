@@ -24,11 +24,11 @@ std::string Renderer::getComponentClicked(Vector2 mouseClickPosition) {
 }
 
 void Renderer::drawComponents(int frameNumber) { 
-    for (const auto& component : components) {
-        component->draw(frameNumber);
-    }
     if (mapptr != nullptr) {
         mapptr->draw(frameNumber);
+    }
+    for (const auto& component : components) {
+        component->draw(frameNumber);
     }
 }
 
@@ -54,6 +54,15 @@ void Renderer::setTexture(std::string id, std::vector<Texture2D>* newTextures) {
     for(const auto& component : components) {
         if (component->getID() == id) {
             component->setTexture(newTextures);
+            break;
+        }
+    }
+}
+
+void Renderer::toggleVisibility(std::string id) {
+    for(const auto& component : components) {
+        if (component->getID() == id) {
+            component->toggleVisibility();
             break;
         }
     }

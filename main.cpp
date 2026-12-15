@@ -38,11 +38,15 @@ void addAssets(TextureHandler &textureHandler) {
     textureHandler.addTexture(std::make_unique<TextureAsset>("mainMenuBg", 5, "assets/bg/mainmenu/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("graySelector", 1, "assets/component/graySelector/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("redSelector", 1, "assets/component/redSelector/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("popup", 1, "assets/component/popup/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("mainMenuLogo", 1, "assets/logo/mainmenu/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("mapTileset", 1, "assets/map/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("idle", 1, "assets/character/idle/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("running", 1, "assets/character/running/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("attacking", 1, "assets/character/attack/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("entityIdle", 1, "assets/character/entity_idle/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("entityRunning", 1, "assets/character/entity_running/"));
+    textureHandler.addTexture(std::make_unique<TextureAsset>("entityAttacking", 1, "assets/character/entity_attack/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("goblinRunning", 1, "assets/goblin/running/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("goblinHurt", 1, "assets/goblin/hurt/"));
     textureHandler.addTexture(std::make_unique<TextureAsset>("goblinDead", 1, "assets/goblin/dead/"));

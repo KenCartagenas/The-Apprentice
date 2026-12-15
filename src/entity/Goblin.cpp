@@ -1,6 +1,8 @@
 #include "../../includes/entity/Goblin.h"
 #include <random>
 #include <iostream>
+#include <cmath>
+#include <cfloat>
 
 void Goblin::spawnGoblin() {
     std::random_device rd;
@@ -15,6 +17,7 @@ void Goblin::spawnGoblin() {
     state.push_back("running");
     healths.push_back(100.0f);
     lookingRight.push_back(true);
+    isDead.push_back(false);
     isAttacking.push_back(false);
     hurtTimers.push_back(0.0f);
     deathTimers.push_back(0.0f);
@@ -40,26 +43,24 @@ void Goblin::drawGoblins(int frameNumber) {
             positions[i].x*32.0f, positions[i].y*32.0f,
             128, 128
         };
-        //Vector2 position = (lookingRight[i]) ? Vector2({positions[i].x+2.5f, positions[i].y+1.5f}) : Vector2({positions[i].x+0.5f, positions[i].y+1.5f});
-        //DrawRectangle(position.x*32, position.y*32, 32, 32, BLACK);
         DrawRectangle(positions[i].x*32+48,(positions[i].y*32)+32,32,5,BLACK);
         DrawRectangle(positions[i].x*32+48,(positions[i].y*32)+32,static_cast<int>(healths[i]*32/100),5,RED);
-        //DrawRectangle((positions[i].x+1.5)*32,(positions[i].y+1.5)*32,32,32,BLACK);
         DrawTexturePro(frames->at(0), source, dest, Vector2({0,0}), 0.0f, WHITE);
     }
 }
 
 void Goblin::update(int frameNumber) {
-    if (frameNumber % 60 == 0 && spawnedCount < count) {
+    if (frameNumber % 160 == 0 && spawnedCount < count) {
         spawnGoblin();
         spawnedCount++;
     }
     for (int i = 0; i < spawnedCount; i++) {
-        if (state[i] == "dead") {
+        if (isDead[i]) {
             deathTimers[i] += 1.0f;
             if (deathTimers[i] >= 5.0f * 7.0f) {
                 positions.erase(positions.begin() + i);
                 state.erase(state.begin() + i);
+                isDead.erase(isDead.begin() + i);
                 lookingRight.erase(lookingRight.begin() + i);
                 isAttacking.erase(isAttacking.begin() + i);
                 healths.erase(healths.begin() + i);
@@ -98,6 +99,7 @@ void Goblin::clearGoblins() {
    lookingRight.clear();
    isAttacking.clear();
    healths.clear();
+   isDead.clear();
    spawnedCount = 0;
 }
 
@@ -132,6 +134,7 @@ void Goblin::takeDamage(AttackData attackData) {
             healths[i] -= attackData.damage;
             state[i] = "hurt";
             if (healths[i] <= 0) {
+                isDead[i] = true;
                 state[i] = "dead";
             }
         }
@@ -145,6 +148,7 @@ AttackData Goblin::attack(Vector2 playerPos) {
         Rectangle goblinRec = {goblinPos.x, goblinPos.y, 1, 1};
         if (CheckCollisionRecs(goblinRec, playerRec)) {
             if (isAttacking[i]) continue;
+            if (isDead[i]) continue;
             state[i] = "attacking";
             AttackData attackData;
             attackData.damage = damage;
@@ -152,4 +156,36 @@ AttackData Goblin::attack(Vector2 playerPos) {
         }
     }
     return AttackData{0, Vector2({0, 0}), Vector2({0, 0})};
+}
+
+GoblinData Goblin::getNearestGoblinData(Vector2 playerPos, Vector2 swordHitbox) {
+    int nearestIndex = -1;
+    float mindistance = FLT_MAX;
+    for (int i = 0; i < spawnedCount; i++) {
+        if (isDead[i]) continue;
+        Vector2 goblinPos = positions[i];
+        float distance = std::sqrt(std::pow(goblinPos.x - playerPos.x, 2) + std::pow(goblinPos.y - playerPos.y, 2));
+        if (distance < mindistance) {
+            nearestIndex = i;
+            mindistance = distance;
+        }
+    }
+    GoblinData nearestGoblinData;
+    if (nearestIndex == -1 || spawnedCount == 0) return nearestGoblinData;
+    nearestGoblinData.isEmpty = false;
+    nearestGoblinData.position = positions[nearestIndex];
+    nearestGoblinData.dimension = dimension;
+    nearestGoblinData.distance = mindistance;
+    nearestGoblinData.health = healths[nearestIndex];
+    nearestGoblinData.speed = speeds[nearestIndex];
+    nearestGoblinData.lookingRight = lookingRight[nearestIndex];
+
+    Vector2 goblinPos = positions[nearestIndex];
+    Rectangle goblinRec = {goblinPos.x+1.5f, goblinPos.y+1.5f, 1, 1};
+    Rectangle attackRec = {swordHitbox.x, swordHitbox.y, 2, 1};
+    nearestGoblinData.isInRange = CheckCollisionRecs(goblinRec, attackRec);
+
+    nearestGoblinData.isAttacking = isAttacking[nearestIndex];
+    nearestGoblinData.damage = damage;
+    return nearestGoblinData;
 }

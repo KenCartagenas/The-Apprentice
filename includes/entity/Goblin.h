@@ -5,6 +5,7 @@
 #include <unordered_map>
 #include "../utilities/TextureAsset.h"
 #include "../utilities/AttackData.h"
+#include "../utilities/GoblinData.h"
 
 class Goblin {
 private:
@@ -15,6 +16,7 @@ private:
     Vector2 dimension;
     std::unordered_map<std::string, std::vector<Texture2D>*> textures;
     std::vector<std::string> state;
+    std::vector<bool> isDead;
     std::vector<bool> lookingRight;
     std::vector<bool> isAttacking;
     std::vector<float> speeds;
@@ -38,4 +40,5 @@ public:
     void updatePlayerPosition(Vector2 playerPos);
     void takeDamage(AttackData attackData);
     AttackData attack(Vector2 playerPos);
+    GoblinData getNearestGoblinData(Vector2 playerPos, Vector2 swordHitbox);
 };

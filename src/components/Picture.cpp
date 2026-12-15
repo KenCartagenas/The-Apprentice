@@ -1,7 +1,9 @@
 #include "../../includes/component/Picture.h"
+#include <iostream>
 #include <raylib.h>
 
 void Picture::draw(int frameNumber) {
+    if (!isVisible) return;
     Rectangle source = {
         0, 0,
         (float)textures->at(frameNumber%textures->size()).width,
@@ -25,6 +27,10 @@ Vector2 Picture::getDimension() {
 
 std::string Picture::getID() {
     return id;
+}
+
+void Picture::toggleVisibility() {
+    isVisible = !isVisible;
 }
 
 void Picture::setPosition(Vector2 pos) {

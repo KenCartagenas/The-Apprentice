@@ -6,6 +6,9 @@ class Layer {
 private:
     std::vector<Neuron> neurons;
     std::string activation;
+    std::vector<float> cachedInputs;
+    std::vector<float> preActivationScores;
+    std::vector<float> postActivationScores;
 
 public:
     Layer(int neuronNums, int inputs, std::string activation) : activation(activation) {
@@ -13,8 +16,7 @@ public:
             Neuron neuron(inputs);
             neurons.push_back(neuron);
         }
-
     }
     std::vector<float> forward(std::vector<float> num);
-    void Layer::backward(std::vector<float>& delta, float learningRate);
+    std::vector<float> backward(std::vector<float>& delta, float learningRate);
 };

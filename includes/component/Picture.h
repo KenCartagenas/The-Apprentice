@@ -12,6 +12,7 @@ private:
     float width;
     float height;
     std::vector<Texture2D>* textures;
+    bool isVisible = true;
 
 public:
     Picture(std::string id, std::vector<Texture2D>* textures, float posX, float posY, float width, float height) : 
@@ -23,4 +24,5 @@ public:
     Vector2 getPositionXY() override;
     Vector2 getDimension() override;
     std::string getID() override;
+    void toggleVisibility() override;
 };
