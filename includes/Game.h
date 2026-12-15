@@ -40,6 +40,7 @@ private:
     Vector2 lastAIPos = { -1.0f, -1.0f };
     std::string lastAIMove = "";
     int levelThreshold = 10;
+    int entityLevelThreshold = 15;
     bool isPlayerAtEnd();
     bool isLevelOver = false;
     bool isTraining = false;
@@ -49,6 +50,7 @@ private:
     float displayLoss = 0.0f;
     size_t samplesProcessedInEpoch = 0;
     void advanceLevel();
+    void drawTrainingProgress();
     
 public:
     Game(TextureHandler* handler) : 
