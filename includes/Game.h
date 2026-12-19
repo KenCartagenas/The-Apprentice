@@ -28,9 +28,10 @@ private:
         {"up", "down", "left", "right",
         "up_left", "up_right", "down_left", "down_right",
         "attack", "idle"},
-        {250, 250, 250, 250, 250, 250, 250, 250, 500, 100}
+        {1000, 1000, 750, 750, 1000, 1000, 1000, 1000, 1500, 500}
     );
     NeuralNetworkModel model = NeuralNetworkModel(
+                                                    0.001,
                                                     17, 
                                                     {64, 64}, 
                                                     {"up", "down", "left", "right",
@@ -40,17 +41,24 @@ private:
     Vector2 lastAIPos = { -1.0f, -1.0f };
     std::string lastAIMove = "";
     int levelThreshold = 10;
-    int entityLevelThreshold = 15;
+    int playerTakeOverFrameCounter = 0;
     bool isPlayerAtEnd();
     bool isLevelOver = false;
     bool isTraining = false;
     int currentEpoch = 0;
-    int maxEpochs = 0;
+    int maxEpochs = 25;
     float epochLossSum = 0.0f;
     float displayLoss = 0.0f;
     size_t samplesProcessedInEpoch = 0;
     void advanceLevel();
     void drawTrainingProgress();
+    void train();
+    std::vector<std::vector<float>> gameStateData;
+    bool captureGameStateData(std::string action);
+    std::string flipOutputHorizontal(const std::string& out);
+    std::string flipOutputVertical(const std::string& out);
+    int points = 0;
+    bool isGameOver = false;
     
 public:
     Game(TextureHandler* handler) : 

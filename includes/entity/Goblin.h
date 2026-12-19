@@ -26,6 +26,9 @@ private:
     float damage = 2;
     void spawnGoblin();
     void drawGoblins(int frameNumber);
+    int nearestToPlayerIndex = -1;
+    float minDistance = 0.0f;
+    bool sharpEye = false;
 
 public:
     Goblin() = default;
@@ -40,5 +43,7 @@ public:
     void updatePlayerPosition(Vector2 playerPos);
     void takeDamage(AttackData attackData);
     AttackData attack(Vector2 playerPos);
-    GoblinData getNearestGoblinData(Vector2 playerPos, Vector2 swordHitbox);
+    void setNearestGoblinIndex(Vector2 playerPos);
+    GoblinData getNearestGoblinData(Vector2 swordHitbox);
+    void setSharpEye(bool newSharpEye);
 };

@@ -20,4 +20,5 @@ public:
     void toggleVisibility(std::string id);
     Vector2 getPosition(std::string id);
     Vector2 getDimension(std::string id);
+    bool isComponentClicked(std::string id, Vector2 mousePosition);
 };

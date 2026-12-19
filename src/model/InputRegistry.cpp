@@ -14,7 +14,6 @@ void InputRegistry::addInput(std::vector<float> input, std::string expectedOutpu
             }
 
             if (countPerExpectedOutputs[i] >= inputLimitsPerExpectedOutputs[i]) {
-                // Find the entry with the lowest timestamp (oldest) for this expectedOutput
                 size_t oldestIdx = recordedExpectedOutputs.size();
                 uint64_t minTime = UINT64_MAX;
 
@@ -61,13 +60,10 @@ std::string InputRegistry::getRecentExpectedOutput() {
 }
 
 void InputRegistry::incrementLastAccessedIndex() {
-    lastAccessedIndex++; // Let it reach inputs.size() so getters return empty and signal the end
+    lastAccessedIndex++;
 }
 
 void InputRegistry::resetLastAccessedIndex() {
-    for (size_t i = 0; i < uniqueExpectedOutputs.size(); i++) {
-        std::cout << uniqueExpectedOutputs[i] << ": " << countPerExpectedOutputs[i] << '\n';
-    }
     lastAccessedIndex = 0;
 }
 

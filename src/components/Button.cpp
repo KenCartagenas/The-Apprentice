@@ -23,6 +23,10 @@ std::string Button::getID() {
     return id;
 }
 
+bool Button::isClicked(Vector2 mousePosition) {
+    return mousePosition.x >= x && mousePosition.x <= x+width && mousePosition.y >= y && mousePosition.y <= y+height;
+}
+
 void Button::setPosition(Vector2 pos) {
     x = pos.x;
     y = pos.y;

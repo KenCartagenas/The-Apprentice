@@ -6,16 +6,17 @@
 #include "includes/utilities/TextureAsset.h"
 
 //g++ -std=c++17 -g *.cpp $(find src -name '*.cpp') -o bin/game -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+//g++ -std=c++17 -O3 -DNDEBUG -s *.cpp $(find src -name '*.cpp') -o bin/game -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 
-const int screenWidth = 800;
-const int screenHeight = 600;
+const int screenWidth = 0;
+const int screenHeight = 0;
 const int fps = 60;
 const Color bgcolor = {0, 0, 0, 255};
 
 void addAssets(TextureHandler &textureHandler);
 
 int main() {
-    InitWindow(0, 0, "The Apprentice");
+    InitWindow(screenWidth, screenHeight, "The Apprentice");
     SetTargetFPS(fps);
     TextureHandler textureHandler;
     addAssets(textureHandler);

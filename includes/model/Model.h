@@ -13,7 +13,8 @@ private:
     std::vector<std::string> outputs;
 
 public:
-    NeuralNetworkModel(int features, std::vector<int> modelLayers, std::vector<std::string> outputs) : outputs(outputs) {
+    NeuralNetworkModel(float learningRate, int features, std::vector<int> modelLayers, std::vector<std::string> outputs) : 
+    learningRate(learningRate), outputs(outputs) {
         Layer firstLayer(modelLayers[0], features, "relu");
         layers.push_back(firstLayer);
         for (int i = 1; i < modelLayers.size(); i++) {
@@ -25,4 +26,9 @@ public:
     }
     std::vector<std::pair<std::string, float>> forward(std::vector<float> num);
     float train(std::vector<float> input, std::string expectedOutput);
+    float trainBatch(
+        const std::vector<std::vector<float>>& inputs,
+        const std::vector<std::string>& expectedOutputs
+    );
+    void changeLearningRate(float lr);
 };

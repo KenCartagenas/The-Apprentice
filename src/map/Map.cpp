@@ -235,7 +235,10 @@ void Map::generateBaseMap() {
 }
 
 void Map::draw(int frameNumber) {
-    Color baseColor = {255-(darkness*0.5),255-darkness,255-darkness,255};
+    Color baseColor = {static_cast<unsigned char>(255-(darkness*0.5)),
+                        static_cast<unsigned char>(255-darkness),
+                        static_cast<unsigned char>(255-darkness),
+                        255};
     for (int i = 0; i < baseMap.size(); i++) {
         for (int j = 0; j < baseMap[0].size(); j++) {
             std::string element = baseMap[i][j];

@@ -9,8 +9,8 @@ void Goblin::spawnGoblin() {
     std::mt19937 gen(rd());
     std::uniform_int_distribution<> dist(0, 100);
     std::uniform_real_distribution<float> distfloat(0.5, 1.5);
-    float x = (dist(gen)%2==0) ? 0: dist(gen)%static_cast<int>(GetScreenWidth()/32.0f);
-    float y = (dist(gen)%2==0) ? 0: dist(gen)%static_cast<int>(GetScreenHeight()/32.0f);
+    float x = dist(gen)%static_cast<int>(GetScreenWidth()/32.0f);
+    float y = dist(gen)%static_cast<int>(GetScreenHeight()/32.0f);
     Vector2 position({x, y});
     positions.push_back(position);
     speeds.push_back(distfloat(gen));
@@ -26,6 +26,7 @@ void Goblin::spawnGoblin() {
 
 void Goblin::drawGoblins(int frameNumber) {
     for (int i = 0; i < spawnedCount; i++) {
+        Color near = (i == nearestToPlayerIndex && sharpEye) ? BLUE : WHITE;
         std::vector<Texture2D>* frames = textures[state[i]];
         if(frames == nullptr) {
             return;
@@ -45,7 +46,7 @@ void Goblin::drawGoblins(int frameNumber) {
         };
         DrawRectangle(positions[i].x*32+48,(positions[i].y*32)+32,32,5,BLACK);
         DrawRectangle(positions[i].x*32+48,(positions[i].y*32)+32,static_cast<int>(healths[i]*32/100),5,RED);
-        DrawTexturePro(frames->at(0), source, dest, Vector2({0,0}), 0.0f, WHITE);
+        DrawTexturePro(frames->at(0), source, dest, Vector2({0,0}), 0.0f, near);
     }
 }
 
@@ -109,14 +110,14 @@ void Goblin::updatePlayerPosition(Vector2 playerPos) {
         if (state[i] == "dead") continue;
         if (state[i] == "attacking") continue;
         Vector2 goblinPos = positions[i];
-        if (goblinPos.x < playerPos.x-1) {
+        if (goblinPos.x < playerPos.x-2.5) {
             goblinPos.x += speeds[i] * GetFrameTime();
             lookingRight[i] = true;
-        } else if (goblinPos.x > playerPos.x-1) {
+        } else if (goblinPos.x > playerPos.x-0.5) {
             goblinPos.x -= speeds[i] * GetFrameTime();
             lookingRight[i] = false;
         }
-        if (goblinPos.y < playerPos.y-0.5) {
+        if (goblinPos.y < playerPos.y-.5) {
             goblinPos.y += speeds[i] * GetFrameTime();
         } else if (goblinPos.y > playerPos.y-0.5) {
             goblinPos.y -= speeds[i] * GetFrameTime();
@@ -158,34 +159,42 @@ AttackData Goblin::attack(Vector2 playerPos) {
     return AttackData{0, Vector2({0, 0}), Vector2({0, 0})};
 }
 
-GoblinData Goblin::getNearestGoblinData(Vector2 playerPos, Vector2 swordHitbox) {
+void Goblin::setNearestGoblinIndex(Vector2 playerPos) {
     int nearestIndex = -1;
-    float mindistance = FLT_MAX;
+    minDistance = FLT_MAX;
     for (int i = 0; i < spawnedCount; i++) {
         if (isDead[i]) continue;
         Vector2 goblinPos = positions[i];
         float distance = std::sqrt(std::pow(goblinPos.x - playerPos.x, 2) + std::pow(goblinPos.y - playerPos.y, 2));
-        if (distance < mindistance) {
+        if (distance < minDistance) {
             nearestIndex = i;
-            mindistance = distance;
+            minDistance = distance;
         }
     }
-    GoblinData nearestGoblinData;
-    if (nearestIndex == -1 || spawnedCount == 0) return nearestGoblinData;
-    nearestGoblinData.isEmpty = false;
-    nearestGoblinData.position = positions[nearestIndex];
-    nearestGoblinData.dimension = dimension;
-    nearestGoblinData.distance = mindistance;
-    nearestGoblinData.health = healths[nearestIndex];
-    nearestGoblinData.speed = speeds[nearestIndex];
-    nearestGoblinData.lookingRight = lookingRight[nearestIndex];
+    nearestToPlayerIndex = nearestIndex;
+}
 
-    Vector2 goblinPos = positions[nearestIndex];
+GoblinData Goblin::getNearestGoblinData(Vector2 swordHitbox) {
+    GoblinData nearestGoblinData;
+    if (nearestToPlayerIndex == -1 || spawnedCount == 0) return nearestGoblinData;
+    nearestGoblinData.isEmpty = false;
+    nearestGoblinData.position = positions[nearestToPlayerIndex];
+    nearestGoblinData.dimension = dimension;
+    nearestGoblinData.distance = minDistance;
+    nearestGoblinData.health = healths[nearestToPlayerIndex];
+    nearestGoblinData.speed = speeds[nearestToPlayerIndex];
+    nearestGoblinData.lookingRight = lookingRight[nearestToPlayerIndex];
+
+    Vector2 goblinPos = positions[nearestToPlayerIndex];
     Rectangle goblinRec = {goblinPos.x+1.5f, goblinPos.y+1.5f, 1, 1};
     Rectangle attackRec = {swordHitbox.x, swordHitbox.y, 2, 1};
     nearestGoblinData.isInRange = CheckCollisionRecs(goblinRec, attackRec);
 
-    nearestGoblinData.isAttacking = isAttacking[nearestIndex];
+    nearestGoblinData.isAttacking = isAttacking[nearestToPlayerIndex];
     nearestGoblinData.damage = damage;
     return nearestGoblinData;
+}
+
+void Goblin::setSharpEye(bool newSharpEye) {
+    sharpEye = newSharpEye;
 }

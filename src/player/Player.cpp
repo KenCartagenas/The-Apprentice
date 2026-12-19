@@ -26,8 +26,10 @@ void Player::drawPlayer(int frameNumber) {
     DrawTexturePro(frames->at(0), source, dest, Vector2({0,0}), 0.0f, WHITE);
     DrawRectangle(16, 16, 256, 16, BLACK);
     DrawRectangle(16, 16, static_cast<int>(health*256/100), 16, Color{0,150,0,255});
-    DrawRectangle(16, 32, 192, 16, BLACK);
-    DrawRectangle(16, 32, static_cast<int>(stamina*192/100), 16, BLUE);
+    DrawRectangle(16, 32, 256, 16, BLACK);
+    DrawRectangle(16, 32, static_cast<int>(stamina*256/100), 16, BLUE);
+    DrawRectangle(16, 48, 256, 16, BLACK);
+    DrawRectangle(16, 48, static_cast<int>(controlMana*256/100), 16, YELLOW);
 }
 
 void Player::move(int frameNumber) {
@@ -39,13 +41,14 @@ void Player::move(int frameNumber) {
         if(attackingDone) initialFrameNumber = frameNumber;
         attackingDone = false;
     }
-    if ((IsKeyDown(KEY_LEFT_SHIFT) && isControllable) && stamina > 0) {
-        speed = 10.0f;
-        if (frameNumber-lastSpeedChange > 3) {
-            stamina -= 1;
-            lastSpeedChange = frameNumber;
-        }
-        if (stamina <= 0) stamina = 0;
+    if (IsKeyPressed(KEY_E) && stamina > 0) sharpEye = !sharpEye;
+    if (sharpEye && frameNumber-lastSharpEyeChange > 6) {
+        stamina -= 1;
+        lastSharpEyeChange = frameNumber;
+    }
+    if (stamina <= 0) {
+        stamina = 0;
+        sharpEye = false;
     }
     
     if (!isAttacking) {
@@ -81,7 +84,6 @@ void Player::update(int frameNumber) {
     move(frameNumber);
     drawPlayer(frameNumber);
     if (!isAttacking) state = "idle";
-    if (!IsKeyDown(KEY_LEFT_SHIFT)) speed = 5.0f;
     movement.clear();
 }
 
@@ -155,4 +157,21 @@ void Player::toggleIsEntity() {
 
 void Player::setIsControllable(bool control) {
     isControllable = control;
+}
+
+bool Player::getSharpEye() {
+    return sharpEye;
+}
+
+void Player::reduceControlMana(float usedControlMana) {
+    controlMana -= usedControlMana;
+    if (controlMana <= 0) controlMana = 0;
+}
+
+float Player::getControlMana() {
+    return controlMana;
+}
+
+int Player::getHealth() {
+    return health;
 }

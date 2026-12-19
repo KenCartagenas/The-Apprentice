@@ -17,23 +17,53 @@ std::vector<std::pair<std::string, float>> NeuralNetworkModel::forward(std::vect
 }
 
 float NeuralNetworkModel::train(std::vector<float> input, std::string expectedOutput) {
-    std::vector<std::pair<std::string, float>> output = forward(input);
-    std::vector<float> target(outputs.size(), 0.0f);
-    float loss = 0.0f;
-    for (int i = 0; i < outputs.size(); i++) {
-        if (outputs[i] == expectedOutput) {
-            target[i] = 1.0f;
-            loss = -std::log(std::max(output[i].second, 1e-7f));
+    return trainBatch({input}, {expectedOutput});
+}
+
+float NeuralNetworkModel::trainBatch(
+    const std::vector<std::vector<float>>& inputs,
+    const std::vector<std::string>& expectedOutputs
+) {
+    int batchSize = inputs.size();
+    if (batchSize == 0) return 0.0f;
+
+    for (int i = 0; i < layers.size(); i++) {
+        layers[i].zeroGradients();
+    }
+
+    float totalLoss = 0.0f;
+
+    for (int b = 0; b < batchSize; b++) {
+        std::vector<std::pair<std::string, float>> output = forward(inputs[b]);
+        std::vector<float> target(outputs.size(), 0.0f);
+
+        for (int i = 0; i < outputs.size(); i++) {
+            if (outputs[i] == expectedOutputs[b]) {
+                target[i] = 1.0f;
+                totalLoss += -std::log(std::max(output[i].second, 1e-7f));
+            }
+        }
+
+        std::vector<float> delta;
+        delta.reserve(output.size());
+        for (int i = 0; i < output.size(); i++) {
+            delta.push_back(output[i].second - target[i]);
+        }
+
+        for (int i = layers.size() - 1; i >= 0; i--) {
+            delta = layers[i].backward(delta);
         }
     }
-    std::vector<float> delta;
-    for (int i = 0; i < output.size(); i++) {
-        delta.push_back(output[i].second - target[i]);
+
+    for (int i = 0; i < layers.size(); i++) {
+        layers[i].applyGradients(learningRate, batchSize);
     }
-    for (int i = layers.size() - 1; i >= 0; i--) {
-        delta = layers[i].backward(delta, learningRate);
-    }
-    return loss;
+
+    return totalLoss / static_cast<float>(batchSize);
+}
+
+void NeuralNetworkModel::changeLearningRate(float lr) {
+    learningRate = lr;
 }
 
 void NeuralNetworkModel::softmax(std::vector<float>& output) {

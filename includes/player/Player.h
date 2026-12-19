@@ -12,19 +12,21 @@ private:
     Vector2 dimension;
     float health = 100;
     float stamina = 100;
+    float controlMana = 100;
     std::string state;
     bool lookingRight = true;
     bool isAttacking = false;
     bool attackingDone = true;
     bool isEntity = false;
     bool isControllable = true;
+    bool sharpEye = false;
     float speed = 5;
     float damage = 10;
     std::unordered_map<std::string, std::vector<Texture2D>*> textures;
     void drawPlayer(int frameNumber);
     void move(int frameNumber);
     int initialFrameNumber = 0;
-    int lastSpeedChange = 0;
+    int lastSharpEyeChange = 0;
     std::string movement = "";
 
 public:
@@ -42,4 +44,8 @@ public:
     void getMove(std::string move, int frameNumber);
     void toggleIsEntity();
     void setIsControllable(bool control);
+    bool getSharpEye();
+    void reduceControlMana(float usedControlMana);
+    float getControlMana();
+    int getHealth();
 };

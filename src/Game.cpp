@@ -12,43 +12,23 @@
 
 void Game::showMainMenu(int frameNumber) {
     std::vector<std::string> options({"loadGameSelector", "startGameSelector", "exitGameSelector"});
-    if (IsKeyPressed(KEY_ENTER))
-    {
-        switch (mainMenuChoice)
-        {
-        case 1:
-            startGame = true;
-            break;
-        case 2:
-            shouldClose = true;
-        default:
-            break;
-        }
-    }
-    if (IsKeyPressed(KEY_DOWN) && mainMenuChoice < options.size() - 1)
-    {
-        mainMenuRenderer.setTexture(options[mainMenuChoice], textureHandlerPtr->getTexture("graySelector"));
-        mainMenuChoice++;
-        mainMenuRenderer.setTexture(options[mainMenuChoice], textureHandlerPtr->getTexture("redSelector"));
-    }
-    else if (IsKeyPressed(KEY_UP) && mainMenuChoice > 0)
-    {
-        mainMenuRenderer.setTexture(options[mainMenuChoice], textureHandlerPtr->getTexture("graySelector"));
-        mainMenuChoice--;
-        mainMenuRenderer.setTexture(options[mainMenuChoice], textureHandlerPtr->getTexture("redSelector"));
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        Vector2 mousePosition = GetMousePosition();
+        if (mainMenuRenderer.isComponentClicked("loadbtn", mousePosition)) startGame = true;
+        else if (mainMenuRenderer.isComponentClicked("startbtn", mousePosition)) startGame = true;
+        else if (mainMenuRenderer.isComponentClicked("exitbtn", mousePosition)) shouldClose = true;
     }
     mainMenuRenderer.drawComponents(frameNumber);
 }
 
 void Game::advanceLevel() {
     level++;
-    if (level > levelThreshold)
-    {
+    if (level > levelThreshold) {
         player.heal(20.0f);
         player.setDamage(100.0f);
         player.toggleIsEntity();
     }
-    if (level > entityLevelThreshold)
+    if (level > levelThreshold)
         player.setIsControllable(false);
     map.setBlockPathStart(map.getBlockPathEnd());
     player.setPosition(map.getBlockPathStart());
@@ -98,59 +78,84 @@ void Game::drawTrainingProgress() {
     DrawRectangleLinesEx({barX, barY, barW, barH}, 1.5f, RAYWHITE);
 }
 
+void Game::train() {
+    double startTime = GetTime();
+    const double timeBudget = 0.008;
+    const int batchSize = 32;
+
+    while (isTraining && (GetTime() - startTime) < timeBudget) {
+        std::vector<std::vector<float>> batchInputs;
+        std::vector<std::string> batchOutputs;
+        batchInputs.reserve(batchSize);
+        batchOutputs.reserve(batchSize);
+
+        bool endOfEpoch = false;
+
+        for (int i = 0; i < batchSize; i++) {
+            std::string output = inputRegistry.getRecentExpectedOutput();
+            if (!output.empty()) {
+                batchInputs.push_back(inputRegistry.getRecentInput());
+                batchOutputs.push_back(output);
+                inputRegistry.incrementLastAccessedIndex();
+            } else {
+                endOfEpoch = true;
+                break;
+            }
+        }
+
+        if (!batchInputs.empty()) {
+            float avgBatchLoss = model.trainBatch(batchInputs, batchOutputs);
+            epochLossSum += avgBatchLoss * static_cast<float>(batchInputs.size());
+            samplesProcessedInEpoch += batchInputs.size();
+        }
+
+        if (endOfEpoch) {
+            displayLoss = epochLossSum / static_cast<float>(inputRegistry.size());
+            std::cout << displayLoss << '\n';
+            currentEpoch++;
+            //if (currentEpoch == 20) model.changeLearningRate(0.002f);
+            if (displayLoss <= 0.38f || currentEpoch >= maxEpochs) {
+                isTraining = false;
+                advanceLevel();
+            } else {
+                epochLossSum = 0.0f;
+                samplesProcessedInEpoch = 0;
+                inputRegistry.shuffle();
+                inputRegistry.resetLastAccessedIndex();
+            }
+        }
+    }
+}
+
 void Game::update(int frameNumber) {
     if (!startGame) {
         showMainMenu(frameNumber);
         return;
     }
-
+    gameMapRenderer.drawComponents(frameNumber);
+    if (isGameOver) {
+        gameMapRenderer.toggleVisibility("popup");
+        return;
+    }
     if (isTraining) {
-        double startTime = GetTime();
-        const double timeBudget = 0.008;
-
-        while (isTraining && (GetTime() - startTime) < timeBudget) {
-            std::string output = inputRegistry.getRecentExpectedOutput();
-
-            if (!output.empty()) {
-                std::vector<float> inputs = inputRegistry.getRecentInput();
-                inputRegistry.incrementLastAccessedIndex();
-                epochLossSum += model.train(inputs, output);
-                samplesProcessedInEpoch++;
-            } else {
-                displayLoss = epochLossSum / static_cast<float>(inputRegistry.size());
-                currentEpoch++;
-
-                if (displayLoss <= 0.38f || currentEpoch >= maxEpochs) {
-                    isTraining = false;
-                    advanceLevel();
-                } else {
-                    epochLossSum = 0.0f;
-                    samplesProcessedInEpoch = 0;
-                    inputRegistry.shuffle();
-                    inputRegistry.resetLastAccessedIndex();
-                }
-            }
-        }
+        train();
         gameMapRenderer.drawComponents(frameNumber);
         if (isTraining) {
             drawTrainingProgress();
         }
         return;
     }
-
     bool playerAtEnd = isPlayerAtEnd();
     if (playerAtEnd && goblins.getCount() == 0) {
         gameMapRenderer.toggleVisibility("popup");
         player.setPosition({-100.0f, -100.0f});
-
-        if (inputRegistry.size() > 0 && level < entityLevelThreshold) {
+        if (inputRegistry.size() > 0 && level == levelThreshold) {
+            //if (level == entityLevelThreshold) maxEpochs = 10;
             isTraining = true;
             currentEpoch = 0;
-            maxEpochs = (level < 10) ? std::max(4, static_cast<int>(20 - (level * 1.5))) : 10;
             epochLossSum = 0.0f;
             displayLoss = 0.0f;
             samplesProcessedInEpoch = 0;
-
             inputRegistry.shuffle();
             inputRegistry.resetLastAccessedIndex();
             gameMapRenderer.drawComponents(frameNumber);
@@ -160,16 +165,14 @@ void Game::update(int frameNumber) {
             advanceLevel();
         }
     }
-
-    if (IsKeyPressed(KEY_SPACE) && level < entityLevelThreshold) {
-        if (player.getPlayerData().attackingDone)
-            recordInput("attack");
+    goblins.setNearestGoblinIndex(player.getPlayerData().position);
+    if (IsKeyPressed(KEY_SPACE) && (level <= levelThreshold || player.getControlMana() != 0)) {
+        if (player.getPlayerData().attackingDone && level <= levelThreshold) recordInput("attack");
         goblins.takeDamage(player.attack(frameNumber));
     }
-    else if (frameNumber % 3 == 0 && level < entityLevelThreshold) {
+    else if (frameNumber % 3 == 0 && level <= levelThreshold) {
         bool up = IsKeyDown(KEY_W), down = IsKeyDown(KEY_S);
         bool left = IsKeyDown(KEY_A), right = IsKeyDown(KEY_D);
-
         if (up && left)
             recordInput("up_left");
         else if (up && right)
@@ -186,29 +189,57 @@ void Game::update(int frameNumber) {
             recordInput("left");
         else if (right)
             recordInput("right");
-        else if (level <= levelThreshold && frameNumber % 15 == 0)
+        else if (frameNumber % 15 == 0 && level <= levelThreshold)
             recordInput("idle");
     }
-    if (level > entityLevelThreshold && goblins.getCount() == 0)
-        player.setIsControllable(true);
+    bool pastThreshold = level > levelThreshold;
+    bool noGoblinsLeft = goblins.getCount() == 0;
+
+    goblins.setSharpEye(player.getSharpEye());
     player.takeDamage(goblins.attack(player.getPosition()));
     goblins.updatePlayerPosition(player.getPosition());
-    gameMapRenderer.drawComponents(frameNumber);
     goblins.update(frameNumber);
 
-    bool takingOver = (level < entityLevelThreshold) && (IsKeyDown(KEY_W) || IsKeyDown(KEY_A) ||
-                                                         IsKeyDown(KEY_S) || IsKeyDown(KEY_D) || IsKeyPressed(KEY_SPACE));
+    bool isPlayerMoving = IsKeyDown(KEY_W) || IsKeyDown(KEY_A) ||
+                          IsKeyDown(KEY_S) || IsKeyDown(KEY_D) ||
+                          IsKeyPressed(KEY_SPACE);
 
-    if (level < levelThreshold || takingOver) {
+    bool takingOver = pastThreshold && (noGoblinsLeft || (isPlayerMoving && player.getControlMana() > 0.0f));
+
+    if (!pastThreshold || takingOver) {
+        bool isManualTakeover = takingOver && !noGoblinsLeft;
+
+        if (isManualTakeover) {
+            player.setIsControllable(true);
+            playerTakeOverFrameCounter = frameNumber;
+            if (frameNumber % 6 == 0) {
+                player.reduceControlMana(static_cast<float>(level) / levelThreshold);
+            }
+        } else {
+            player.setIsControllable(true);
+        }
+
         player.update(frameNumber);
         cachedAIMove.clear();
         lastAIMove.clear();
-    }
-    else {
-        if (frameNumber % 3 == 0 || cachedAIMove.empty() || cachedAIMove == "attack") cachedAIMove = getInput();
-        if (cachedAIMove == "attack") goblins.takeDamage(player.attack(frameNumber));
+
+        if (isManualTakeover) {
+            player.setIsControllable(false);
+        }
+    } else if (frameNumber - playerTakeOverFrameCounter >= 5) {
+        if (frameNumber % 3 == 0 || cachedAIMove.empty() || cachedAIMove == "attack") {
+            cachedAIMove = getInput();
+        }
+        if (cachedAIMove == "attack") {
+            goblins.takeDamage(player.attack(frameNumber));
+        }
         player.getMove(cachedAIMove, frameNumber);
     }
+    if (player.getHealth() == 0) isGameOver = true;
+    std::string levelstr = "Level: " + std::to_string(level);
+    const char* levelchar = levelstr.c_str();
+    int size = MeasureText(levelchar, 30);
+    DrawText(levelchar, (GetScreenWidth()-size)/2, 10, 30, BLACK);
 }
 
 bool Game::isPlayerAtEnd() {
@@ -238,7 +269,8 @@ void Game::init() {
     lobby.initScreen(lobbyMapptr);
 }
 
-std::string Game::getInput() {
+bool Game::captureGameStateData(std::string action) {
+    gameStateData.clear();
     float screenWidth = (float)std::ceil(GetScreenWidth() / 32.0f);
     float screenHeight = (float)std::ceil(GetScreenHeight() / 32.0f);
     PlayerData playerData = player.getPlayerData();
@@ -246,16 +278,15 @@ std::string Game::getInput() {
     float distanceWallDown = (screenHeight - playerData.position.y) / screenHeight;
     float distanceWallLeft = playerData.position.x / screenWidth;
     float distanceWallRight = (screenWidth - playerData.position.x) / screenWidth;
-    float velocity = playerData.speed / 10.0f;
     float isLookingRight = playerData.lookingRight ? 1.0f : 0.0f;
     float hp = playerData.health / 100.0f;
     float isAttacking = playerData.isAttacking ? 1.0f : 0.0f;
     float canAttack = playerData.attackingDone ? 1.0f : 0.0f;
-
     Vector2 swordHitBox = (playerData.lookingRight) ? Vector2({playerData.position.x + 3, playerData.position.y + 1}) : Vector2({playerData.position.x - 3, playerData.position.y + 1});
-    GoblinData nearestGoblinData = goblins.getNearestGoblinData(playerData.position, swordHitBox);
+    GoblinData nearestGoblinData = goblins.getNearestGoblinData(swordHitBox);
+    //std::cout << nearestGoblinData.position.x << nearestGoblinData.position.y << '\n';
     if (nearestGoblinData.isEmpty)
-        return "idle";
+        return false;
     float nearestTargetDistanceX = (playerData.position.x - nearestGoblinData.position.x) / screenWidth;
     float nearestTargetDistanceY = (playerData.position.y - nearestGoblinData.position.y) / screenHeight;
     float maxDistance = std::sqrt(std::pow(screenWidth, 2) + std::pow(screenHeight, 2));
@@ -265,55 +296,75 @@ std::string Game::getInput() {
     float isTargetAttacking = nearestGoblinData.isAttacking ? 1.0f : 0.0f;
     float isTargetInRange = nearestGoblinData.isInRange ? 1.0f : 0.0f;
     float targetHealth = nearestGoblinData.health / 100.0f;
-
-    std::vector<float> gameStateData = {
+    float isFacingGoblin = ((playerData.lookingRight && !nearestGoblinData.lookingRight && playerData.position.x < nearestGoblinData.position.x) ||
+                            (!playerData.lookingRight && nearestGoblinData.lookingRight && playerData.position.x > nearestGoblinData.position.x));
+    std::vector<float> tempGameStateData = {
         distanceWallUp, distanceWallDown, distanceWallLeft, distanceWallRight,
-        velocity, isLookingRight, hp,
-        isAttacking, canAttack, nearestTargetDistanceX, nearestTargetDistanceY, nearestTargetDistance,
-        nearestTargetVelocity, targetLookingRight, isTargetAttacking, isTargetInRange, targetHealth};
-    std::vector<std::pair<std::string, float>> moves = model.forward(gameStateData);
-    for (int i = 0; i < moves.size(); i++)
-    {
-        std::cout << "move: " << moves[i].first << " probability: " << moves[i].second << '\n';
-    }
+        isLookingRight, hp, isAttacking, canAttack, nearestTargetDistanceX, nearestTargetDistanceY, nearestTargetDistance,
+        nearestTargetVelocity, targetLookingRight, isTargetAttacking, isTargetInRange, targetHealth, isFacingGoblin};
+    gameStateData.push_back(tempGameStateData);
+    if (action == "record") {
+        std::vector<float> newGameStateData = tempGameStateData;
+        float tempVar = 0.0f;
+        tempVar = newGameStateData[2];
+        newGameStateData[2] = newGameStateData[3];
+        newGameStateData[3] = tempVar;
+        newGameStateData[4] = 1.0f - newGameStateData[5];
+        newGameStateData[8] = -newGameStateData[8];
+        newGameStateData[12] = 1.0f - newGameStateData[12];
+        gameStateData.push_back(newGameStateData);
 
-    if (!moves.empty())
-    {
-        bool isStuck = (!lastAIMove.empty() && lastAIMove != "attack" && lastAIMove != "idle" &&
+        newGameStateData = tempGameStateData;
+        tempVar = newGameStateData[0];
+        newGameStateData[0] = newGameStateData[1];
+        newGameStateData[1] = tempVar;
+        newGameStateData[9] = -newGameStateData[9];
+        gameStateData.push_back(newGameStateData);
+
+        tempVar = newGameStateData[2];
+        newGameStateData[2] = newGameStateData[3];
+        newGameStateData[3] = tempVar;
+        newGameStateData[4] = 1.0f - newGameStateData[4];
+        newGameStateData[8] = -newGameStateData[8];
+        newGameStateData[12] = 1.0f - newGameStateData[12];
+        gameStateData.push_back(newGameStateData);
+    }
+    return true;
+}
+
+std::string Game::getInput() {
+    if(!captureGameStateData("get")) return "idle";
+    std::vector<std::pair<std::string, float>> moves;
+    if(gameStateData.size() > 0) moves = model.forward(gameStateData[0]);
+    else return "idle";
+    PlayerData playerData = player.getPlayerData();
+    if (!moves.empty()) {
+        bool isStuck = (!lastAIMove.empty() && lastAIMove != "attack" &&
                         std::abs(playerData.position.x - lastAIPos.x) < 0.001f &&
                         std::abs(playerData.position.y - lastAIPos.y) < 0.001f);
-
         std::string chosenAction = "";
-
         if (isStuck) {
             float remainingSum = 0.0f;
-            for (auto &m : moves)
-            {
-                if (m.first == lastAIMove)
-                {
+            for (auto &m : moves) {
+                if (m.first == lastAIMove || m.first == "idle") {
                     m.second = 0.0f;
                 }
                 remainingSum += m.second;
             }
 
-            if (remainingSum > 0.0f)
-            {
+            if (remainingSum > 0.0f) {
                 float r = (static_cast<float>(std::rand()) / RAND_MAX) * remainingSum;
                 float cumulative = 0.0f;
-                for (const auto &m : moves)
-                {
+                for (const auto &m : moves) {
                     cumulative += m.second;
-                    if (r <= cumulative && m.second > 0.0f)
-                    {
+                    if (r <= cumulative && m.second > 0.0f) {
                         chosenAction = m.first;
                         break;
                     }
                 }
             }
         }
-
-        if (chosenAction.empty())
-        {
+        if (chosenAction.empty()) {
             auto bestMoveIt = std::max_element(
                 moves.begin(), moves.end(),
                 [](const auto &a, const auto &b)
@@ -322,77 +373,40 @@ std::string Game::getInput() {
                 });
             chosenAction = bestMoveIt->first;
         }
-
         lastAIPos = playerData.position;
         lastAIMove = chosenAction;
-
-        std::cout << chosenAction << '\n';
         return chosenAction;
     }
-
     return "";
 }
 
 void Game::recordInput(std::string output) {
-    float distanceWallUp = 0.0f;
-    float distanceWallDown = 0.0f;
-    float distanceWallLeft = 0.0f;
-    float distanceWallRight = 0.0f;
-    float velocity = 0.0f;
-    float isLookingRight = 0.0f;
-    float hp = 0.0f;
-    float isAttacking = 0.0f;
-    float canAttack = 0.0f;
-    float nearestTargetDistanceX = 0.0f;
-    float nearestTargetDistanceY = 0.0f;
-    float nearestTargetVelocity = 0.0f;
-    float targetLookingRight = 0.0f;
-    float isTargetAttacking = 0.0f;
-    float isTargetInRange = 0.0f;
-    float targetHealth = 0.0f;
+    if(!captureGameStateData("record")) return;
+    std::string outH = flipOutputHorizontal(output);
+    std::string outV = flipOutputVertical(output);
+    std::string outHV = flipOutputVertical(outH);
+    inputRegistry.addInput(gameStateData[0], output);
+    inputRegistry.addInput(gameStateData[1], outH);
+    inputRegistry.addInput(gameStateData[2], outV);
+    inputRegistry.addInput(gameStateData[3], outHV);
+}
 
-    float screenWidth = (float)std::ceil(GetScreenWidth() / 32.0f);
-    float screenHeight = (float)std::ceil(GetScreenHeight() / 32.0f);
-    PlayerData playerData = player.getPlayerData();
-    distanceWallUp = playerData.position.y / screenHeight;
-    distanceWallDown = (screenHeight - playerData.position.y) / screenHeight;
-    distanceWallLeft = playerData.position.x / screenWidth;
-    distanceWallRight = (screenWidth - playerData.position.x) / screenWidth;
-    velocity = playerData.speed / 10.0f;
-    isLookingRight = playerData.lookingRight ? 1.0f : 0.0f;
-    hp = playerData.health / 100.0f;
-    isAttacking = playerData.isAttacking ? 1.0f : 0.0f;
-    canAttack = playerData.attackingDone ? 1.0f : 0.0f;
+std::string Game::flipOutputHorizontal(const std::string& out) {
+    if(out == "left") return "right";
+    if(out == "right") return "left";
+    if(out == "up_left") return "up_right";
+    if(out == "up_right") return "up_left";
+    if(out == "down_left") return "down_right";
+    if(out == "down_right") return "down_left";
+    return out;
+}
 
-    Vector2 swordHitBox = (playerData.lookingRight) ? Vector2({playerData.position.x + 3, playerData.position.y + 1}) : Vector2({playerData.position.x - 3, playerData.position.y + 1});
-    GoblinData nearestGoblinData = goblins.getNearestGoblinData(playerData.position, swordHitBox);
-    if (!nearestGoblinData.isInRange && output == "attack")
-        return;
-    if (nearestGoblinData.isEmpty)
-        return;
-    nearestTargetDistanceX = (playerData.position.x - nearestGoblinData.position.x) / screenWidth;
-    nearestTargetDistanceY = (playerData.position.y - nearestGoblinData.position.y) / screenHeight;
-    float maxDistance = std::sqrt(std::pow(screenWidth, 2) + std::pow(screenHeight, 2));
-    float nearestTargetDistance = nearestGoblinData.distance / maxDistance;
-    nearestTargetVelocity = nearestGoblinData.speed / 10.0f;
-    targetLookingRight = nearestGoblinData.lookingRight ? 1.0f : 0.0f;
-    isTargetAttacking = nearestGoblinData.isAttacking ? 1.0f : 0.0f;
-    isTargetInRange = nearestGoblinData.isInRange ? 1.0f : 0.0f;
-    targetHealth = nearestGoblinData.health / 100.0f;
-
-    std::vector<float> gameStateData = {
-        distanceWallUp, distanceWallDown, distanceWallLeft, distanceWallRight,
-        velocity, isLookingRight, hp,
-        isAttacking, canAttack, nearestTargetDistanceX, nearestTargetDistanceY, nearestTargetDistance,
-        nearestTargetVelocity, targetLookingRight, isTargetAttacking, isTargetInRange, targetHealth};
-    for (int i = 0; i < gameStateData.size(); i++)
-    {
-        std::cout << gameStateData[i] << " ";
-    }
-    std::cout << '\n';
-    int copies = (level > levelThreshold) ? 3 : 1;
-    for (int i = 0; i < copies; i++)
-    {
-        inputRegistry.addInput(gameStateData, output);
-    }
+std::string Game::flipOutputVertical(const std::string& out) {
+    if(out == "up") return "down";
+    if(out == "down") return "up";
+    if(out == "up_left") return "down_left";
+    if(out == "down_left") return "up_left";
+    if(out == "up_right") return "down_right";
+    if(out == "down_right") return "up_right";
+    return out;
 }

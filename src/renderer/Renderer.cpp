@@ -85,3 +85,12 @@ Vector2 Renderer::getDimension(std::string id) {
     }
     return Vector2({-1,-1});
 }
+
+bool Renderer::isComponentClicked(std::string id, Vector2 mousePosition) {
+    for(const auto& component : components) {
+        if (component->getID() == id) {
+            return component->isClicked(mousePosition);
+        }
+    }
+    return false;
+}

@@ -23,7 +23,7 @@ public:
     Button(std::string id, const char *text, float posX, float posY, float width, float height, float roundness, Color color, Color fontColor) 
     : text(text), id(id), x(posX), y(posY), width(width), height(height), color(color), roundness(roundness), rec{x,y,width,height}, fontColor(fontColor) {
         int currentWidth = MeasureText(text, 10);
-        int targetWidth = width*0.8;
+        int targetWidth = width*0.5;
         float scaleFactor = (float)targetWidth / (float)currentWidth;
         fontSize = (int)(10*scaleFactor);
         offsetTextY = (height-(float)fontSize)/2;
@@ -37,4 +37,5 @@ public:
     Vector2 getPositionXY() override;
     Vector2 getDimension() override;
     std::string getID() override;
+    bool isClicked(Vector2 mousePosition) override;
 };
