@@ -17,7 +17,7 @@ public:
     void setPosition(std::string id, Vector2 position);
     void setDimension(std::string id, Vector2 dimension);
     void setTexture(std::string id, std::vector<Texture2D>* newTextures);
-    void toggleVisibility(std::string id);
+    void setVisibility(std::string id, bool newVisibility);
     Vector2 getPosition(std::string id);
     Vector2 getDimension(std::string id);
     bool isComponentClicked(std::string id, Vector2 mousePosition);

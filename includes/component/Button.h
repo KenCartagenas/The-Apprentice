@@ -18,6 +18,7 @@ private:
     Color color;
     Color fontColor;
     Rectangle rec;
+    bool isVisible = true;
 
 public:
     Button(std::string id, const char *text, float posX, float posY, float width, float height, float roundness, Color color, Color fontColor) 
@@ -38,4 +39,5 @@ public:
     Vector2 getDimension() override;
     std::string getID() override;
     bool isClicked(Vector2 mousePosition) override;
+    void setVisibility(bool newVisibility) override;
 };

@@ -24,5 +24,5 @@ public:
     Vector2 getPositionXY() override;
     Vector2 getDimension() override;
     std::string getID() override;
-    void toggleVisibility() override;
+    void setVisibility(bool newVisibility) override;
 };

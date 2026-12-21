@@ -29,8 +29,8 @@ std::string Picture::getID() {
     return id;
 }
 
-void Picture::toggleVisibility() {
-    isVisible = !isVisible;
+void Picture::setVisibility(bool newVisibility) {
+    isVisible = newVisibility;
 }
 
 void Picture::setPosition(Vector2 pos) {

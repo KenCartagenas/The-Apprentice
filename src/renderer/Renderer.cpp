@@ -59,10 +59,10 @@ void Renderer::setTexture(std::string id, std::vector<Texture2D>* newTextures) {
     }
 }
 
-void Renderer::toggleVisibility(std::string id) {
+void Renderer::setVisibility(std::string id, bool newVisibility) {
     for(const auto& component : components) {
         if (component->getID() == id) {
-            component->toggleVisibility();
+            component->setVisibility(newVisibility);
             break;
         }
     }

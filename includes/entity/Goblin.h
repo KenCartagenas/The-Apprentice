@@ -23,12 +23,13 @@ private:
     std::vector<float> hurtTimers;
     std::vector<float> deathTimers;
     std::vector<float> attackTimers;
-    float damage = 2;
+    float damage = 5;
     void spawnGoblin();
     void drawGoblins(int frameNumber);
     int nearestToPlayerIndex = -1;
     float minDistance = 0.0f;
     bool sharpEye = false;
+    int score = 0;
 
 public:
     Goblin() = default;
@@ -46,4 +47,5 @@ public:
     void setNearestGoblinIndex(Vector2 playerPos);
     GoblinData getNearestGoblinData(Vector2 swordHitbox);
     void setSharpEye(bool newSharpEye);
+    int getScore();
 };

@@ -135,6 +135,7 @@ void Goblin::takeDamage(AttackData attackData) {
             healths[i] -= attackData.damage;
             state[i] = "hurt";
             if (healths[i] <= 0) {
+                score += 100 * speeds[i]/5.0f;
                 isDead[i] = true;
                 state[i] = "dead";
             }
@@ -197,4 +198,8 @@ GoblinData Goblin::getNearestGoblinData(Vector2 swordHitbox) {
 
 void Goblin::setSharpEye(bool newSharpEye) {
     sharpEye = newSharpEye;
+}
+
+int Goblin::getScore() {
+    return score;
 }

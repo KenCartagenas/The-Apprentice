@@ -16,7 +16,11 @@ void Game::showMainMenu(int frameNumber) {
         Vector2 mousePosition = GetMousePosition();
         if (mainMenuRenderer.isComponentClicked("loadbtn", mousePosition)) startGame = true;
         else if (mainMenuRenderer.isComponentClicked("startbtn", mousePosition)) startGame = true;
-        else if (mainMenuRenderer.isComponentClicked("exitbtn", mousePosition)) shouldClose = true;
+        else if (mainMenuRenderer.isComponentClicked("exitbtn", mousePosition)) {
+            shouldClose = true;
+            UnloadMusicStream(bgm);
+            UnloadSound(attackSound);
+        }
     }
     mainMenuRenderer.drawComponents(frameNumber);
 }
@@ -35,8 +39,11 @@ void Game::advanceLevel() {
     player.refreshStamina();
     goblins.changeCount(2 + std::ceil(level * 0.5));
     goblins.clearGoblins();
+    float pitch = (1.0f - (static_cast<float>(level)*0.05f) < 0.1f) ? 0.1f : 1.0f - (static_cast<float>(level)*0.05f); 
+    SetMusicPitch(bgm, pitch);
     map.addDarkness(20);
-    gameMapRenderer.toggleVisibility("popup");
+
+    gameMapRenderer.setVisibility("popup", false);
 }
 
 void Game::drawTrainingProgress() {
@@ -111,9 +118,7 @@ void Game::train() {
 
         if (endOfEpoch) {
             displayLoss = epochLossSum / static_cast<float>(inputRegistry.size());
-            std::cout << displayLoss << '\n';
             currentEpoch++;
-            //if (currentEpoch == 20) model.changeLearningRate(0.002f);
             if (displayLoss <= 0.38f || currentEpoch >= maxEpochs) {
                 isTraining = false;
                 advanceLevel();
@@ -128,13 +133,15 @@ void Game::train() {
 }
 
 void Game::update(int frameNumber) {
+    UpdateMusicStream(bgm);
     if (!startGame) {
         showMainMenu(frameNumber);
         return;
     }
     gameMapRenderer.drawComponents(frameNumber);
     if (isGameOver) {
-        gameMapRenderer.toggleVisibility("popup");
+        gameMapRenderer.setVisibility("popup", true);
+        drawGameOver();
         return;
     }
     if (isTraining) {
@@ -147,7 +154,7 @@ void Game::update(int frameNumber) {
     }
     bool playerAtEnd = isPlayerAtEnd();
     if (playerAtEnd && goblins.getCount() == 0) {
-        gameMapRenderer.toggleVisibility("popup");
+        gameMapRenderer.setVisibility("popup", true);
         player.setPosition({-100.0f, -100.0f});
         if (inputRegistry.size() > 0 && level == levelThreshold) {
             //if (level == entityLevelThreshold) maxEpochs = 10;
@@ -166,9 +173,13 @@ void Game::update(int frameNumber) {
         }
     }
     goblins.setNearestGoblinIndex(player.getPlayerData().position);
-    if (IsKeyPressed(KEY_SPACE) && (level <= levelThreshold || player.getControlMana() != 0)) {
-        if (player.getPlayerData().attackingDone && level <= levelThreshold) recordInput("attack");
-        goblins.takeDamage(player.attack(frameNumber));
+
+    if (IsKeyPressed(KEY_SPACE) && (level <= levelThreshold || player.getControlMana() > 0.0f)) {
+        if(player.getIsAttackingDone()) {
+            PlaySound(attackSound);
+            recordInput("attack");
+            goblins.takeDamage(player.attack(frameNumber));
+        }
     }
     else if (frameNumber % 3 == 0 && level <= levelThreshold) {
         bool up = IsKeyDown(KEY_W), down = IsKeyDown(KEY_S);
@@ -189,9 +200,10 @@ void Game::update(int frameNumber) {
             recordInput("left");
         else if (right)
             recordInput("right");
-        else if (frameNumber % 15 == 0 && level <= levelThreshold)
+        else if (frameNumber % 15 == 0)
             recordInput("idle");
     }
+
     bool pastThreshold = level > levelThreshold;
     bool noGoblinsLeft = goblins.getCount() == 0;
 
@@ -201,8 +213,7 @@ void Game::update(int frameNumber) {
     goblins.update(frameNumber);
 
     bool isPlayerMoving = IsKeyDown(KEY_W) || IsKeyDown(KEY_A) ||
-                          IsKeyDown(KEY_S) || IsKeyDown(KEY_D) ||
-                          IsKeyPressed(KEY_SPACE);
+                          IsKeyDown(KEY_S) || IsKeyDown(KEY_D);
 
     bool takingOver = pastThreshold && (noGoblinsLeft || (isPlayerMoving && player.getControlMana() > 0.0f));
 
@@ -218,7 +229,6 @@ void Game::update(int frameNumber) {
         } else {
             player.setIsControllable(true);
         }
-
         player.update(frameNumber);
         cachedAIMove.clear();
         lastAIMove.clear();
@@ -235,11 +245,17 @@ void Game::update(int frameNumber) {
         }
         player.getMove(cachedAIMove, frameNumber);
     }
+    points = goblins.getScore();
     if (player.getHealth() == 0) isGameOver = true;
     std::string levelstr = "Level: " + std::to_string(level);
     const char* levelchar = levelstr.c_str();
     int size = MeasureText(levelchar, 30);
     DrawText(levelchar, (GetScreenWidth()-size)/2, 10, 30, BLACK);
+
+    std::string pointsstr = std::to_string(points);
+    const char* pointschar = pointsstr.c_str();
+    int sizePoints = MeasureText(pointschar, 30);
+    DrawText(pointschar, GetScreenWidth()-sizePoints-20, 10, 30, WHITE);
 }
 
 bool Game::isPlayerAtEnd() {
@@ -267,6 +283,10 @@ void Game::init() {
     mainMenu.initScreen();
     gameMap.initScreen(mapptr);
     lobby.initScreen(lobbyMapptr);
+    attackSound = LoadSound("assets/audio/slam.mp3");
+    bgm = LoadMusicStream("assets/music/pixel2.ogg");
+    PlayMusicStream(bgm);
+    SetMusicVolume(bgm, 0.8f);
 }
 
 bool Game::captureGameStateData(std::string action) {
@@ -284,7 +304,6 @@ bool Game::captureGameStateData(std::string action) {
     float canAttack = playerData.attackingDone ? 1.0f : 0.0f;
     Vector2 swordHitBox = (playerData.lookingRight) ? Vector2({playerData.position.x + 3, playerData.position.y + 1}) : Vector2({playerData.position.x - 3, playerData.position.y + 1});
     GoblinData nearestGoblinData = goblins.getNearestGoblinData(swordHitBox);
-    //std::cout << nearestGoblinData.position.x << nearestGoblinData.position.y << '\n';
     if (nearestGoblinData.isEmpty)
         return false;
     float nearestTargetDistanceX = (playerData.position.x - nearestGoblinData.position.x) / screenWidth;
@@ -409,4 +428,83 @@ std::string Game::flipOutputVertical(const std::string& out) {
     if(out == "up_right") return "down_right";
     if(out == "down_right") return "up_right";
     return out;
+}
+
+void Game::drawGameOver() {
+    float screenW = static_cast<float>(GetScreenWidth());
+    float screenH = static_cast<float>(GetScreenHeight());
+    float aspect = screenW / screenH;
+    float popupH = screenH * 0.5f;
+    float popupW = popupH * aspect;
+    float popupX = (screenW - popupW) * 0.5f;
+    float popupY = (screenH - popupH) * 0.5f;
+
+    int fontSize = std::max(12, static_cast<int>(popupH* 0.18f));
+    const char *statusText = "Restart?";
+    int textW = MeasureText(statusText, fontSize);
+    DrawText(statusText,
+             static_cast<int>(popupX + (popupW - textW) * 0.5f),
+             static_cast<int>(popupY + popupH * 0.18f),
+             fontSize, BLACK);
+    gameMapRenderer.setVisibility("yesbtn", true);
+    gameMapRenderer.setVisibility("nobtn", true);
+    Vector2 mousePos = GetMousePosition();
+    if (gameMapRenderer.isComponentClicked("nobtn", mousePos)) {
+        shouldClose = true;
+        UnloadMusicStream(bgm);
+        UnloadSound(attackSound);
+    }
+    if (gameMapRenderer.isComponentClicked("yesbtn", mousePos))  resetGame();
+}
+
+void Game::resetGame() {
+    isGameOver = false;
+    player = Player(
+        {0, 5}, 
+        {32, 32}, 
+        {
+            {"idle", textureHandlerPtr->getTexture("idle")},
+            {"running", textureHandlerPtr->getTexture("running")},
+            {"attacking", textureHandlerPtr->getTexture("attacking")},
+            {"entity_idle", textureHandlerPtr->getTexture("entityIdle")},
+            {"entity_running", textureHandlerPtr->getTexture("entityRunning")},
+            {"entity_attacking", textureHandlerPtr->getTexture("entityAttacking")},
+        }
+    );
+    goblins = Goblin(3, {64, 64}, {
+        {"running", textureHandlerPtr->getTexture("goblinRunning")},
+        {"hurt", textureHandlerPtr->getTexture("goblinHurt")},
+        {"dead", textureHandlerPtr->getTexture("goblinDead")},
+        {"attacking", textureHandlerPtr->getTexture("goblinAttacking")}
+    });
+    inputRegistry = InputRegistry(
+        {"up", "down", "left", "right",
+        "up_left", "up_right", "down_left", "down_right",
+        "attack", "idle"},
+        {1000, 1000, 750, 750, 1000, 1000, 1000, 1000, 1500, 500}
+    );
+    model = NeuralNetworkModel(
+                                0.001,
+                                17, 
+                                {64, 64}, 
+                                {"up", "down", "left", "right",
+                                "up_left", "up_right", "down_left", "down_right",
+                                "attack", "idle"}
+                             );
+    level = 1;
+    cachedAIMove = "";
+    lastAIMove = "";
+    playerTakeOverFrameCounter = 0;
+    isLevelOver = false;
+    isTraining = false;
+    currentEpoch = 0;
+    epochLossSum = 0.0f;
+    displayLoss = 0.0f;
+    samplesProcessedInEpoch = 0;
+    gameStateData.clear();
+    points = 0;
+    gameMapRenderer.setVisibility("yesbtn", false);
+    gameMapRenderer.setVisibility("nobtn", false);
+    gameMapRenderer.setVisibility("popup", false);
+    map.addDarkness(-255.0f);
 }

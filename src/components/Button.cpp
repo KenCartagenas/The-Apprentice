@@ -5,8 +5,8 @@ void Button::setColor(Color newColor) {
     color = newColor;
 }
 
-void Button::draw(int frameNumber)
-{
+void Button::draw(int frameNumber) {
+    if(!isVisible) return;
     DrawRectangleRounded(rec,roundness,16,color);
     DrawText(text, x+offsetTextX, y+offsetTextY, fontSize, fontColor);
 }
@@ -24,7 +24,12 @@ std::string Button::getID() {
 }
 
 bool Button::isClicked(Vector2 mousePosition) {
-    return mousePosition.x >= x && mousePosition.x <= x+width && mousePosition.y >= y && mousePosition.y <= y+height;
+    if (!isVisible) return false;
+    return IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && mousePosition.x >= x && mousePosition.x <= x+width && mousePosition.y >= y && mousePosition.y <= y+height;
+}
+
+void Button::setVisibility(bool newVisibility) {
+    isVisible = newVisibility;
 }
 
 void Button::setPosition(Vector2 pos) {

@@ -12,7 +12,7 @@ public:
     virtual Vector2 getPositionXY() = 0;
     virtual Vector2 getDimension() = 0;
     virtual std::string getID() = 0;
-    virtual void toggleVisibility() {}
+    virtual void setVisibility(bool visibility) {}
     virtual bool isClicked(Vector2 mousePosition) { return false; }
     virtual ~Component() = default;
 };

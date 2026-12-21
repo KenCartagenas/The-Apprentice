@@ -7,6 +7,8 @@
 
 //g++ -std=c++17 -g *.cpp $(find src -name '*.cpp') -o bin/game -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 //g++ -std=c++17 -O3 -DNDEBUG -s *.cpp $(find src -name '*.cpp') -o bin/game -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+//g++ -std=c++17 -O3 -DNDEBUG -s *.cpp $(find src -name '*.cpp') -o bin/game.exe -lraylib -lopengl32 -lgdi32 -lwinmm
+
 
 const int screenWidth = 0;
 const int screenHeight = 0;
@@ -17,6 +19,7 @@ void addAssets(TextureHandler &textureHandler);
 
 int main() {
     InitWindow(screenWidth, screenHeight, "The Apprentice");
+    InitAudioDevice();
     SetTargetFPS(fps);
     TextureHandler textureHandler;
     addAssets(textureHandler);
@@ -31,6 +34,7 @@ int main() {
         game.update(frameCount);
         EndDrawing();
     }
+    CloseAudioDevice();
     CloseWindow();
     return 0;
 }

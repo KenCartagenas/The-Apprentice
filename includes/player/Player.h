@@ -48,4 +48,5 @@ public:
     void reduceControlMana(float usedControlMana);
     float getControlMana();
     int getHealth();
+    bool getIsAttackingDone();
 };

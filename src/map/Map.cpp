@@ -419,4 +419,5 @@ void Map::setBlockPathStart(Vector2 pos) {
 void Map::addDarkness(int additionalDarkness) {
     darkness += additionalDarkness;
     if (darkness > 255) darkness = 255;
+    if (darkness <= 0) darkness = 0;
 }

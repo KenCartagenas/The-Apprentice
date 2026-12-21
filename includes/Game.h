@@ -10,8 +10,6 @@
 class Game {
 private:
     bool startGame = false;
-    int mainMenuChoiceBefore = -1;
-    int mainMenuChoice = 0;
     TextureHandler *textureHandlerPtr;
     Renderer mainMenuRenderer;
     Renderer gameMapRenderer;
@@ -21,8 +19,6 @@ private:
     Player player;
     Goblin goblins;
     int level = 1;
-    bool movementDetected = false;
-    int movementFrameCount = 0;
     std::string cachedAIMove = "";
     InputRegistry inputRegistry = InputRegistry(
         {"up", "down", "left", "right",
@@ -59,6 +55,10 @@ private:
     std::string flipOutputVertical(const std::string& out);
     int points = 0;
     bool isGameOver = false;
+    void drawGameOver();
+    void resetGame();
+    Music bgm;
+    Sound attackSound;
     
 public:
     Game(TextureHandler* handler) : 

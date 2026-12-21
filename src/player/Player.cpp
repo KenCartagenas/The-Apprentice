@@ -175,3 +175,7 @@ float Player::getControlMana() {
 int Player::getHealth() {
     return health;
 }
+
+bool Player::getIsAttackingDone() {
+    return attackingDone;
+}
