@@ -6,8 +6,8 @@
 #include "includes/utilities/TextureAsset.h"
 
 //g++ -std=c++17 -g *.cpp $(find src -name '*.cpp') -o bin/game -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
-//g++ -std=c++17 -O3 -DNDEBUG -s *.cpp $(find src -name '*.cpp') -o bin/game -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
-//g++ -std=c++17 -O3 -DNDEBUG -s *.cpp $(find src -name '*.cpp') -o bin/game.exe -lraylib -lopengl32 -lgdi32 -lwinmm
+//g++ -std=c++17 -O3 -DNDEBUG -s *.cpp $(find src -name '*.cpp') -o bin/theapprentice -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+//g++ -std=c++17 -O3 -DNDEBUG -s *.cpp $(find src -name '*.cpp') -o bin/theapprentice.exe -lraylib -lopengl32 -lgdi32 -lwinmm
 
 
 const int screenWidth = 0;
